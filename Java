@@ -1,0 +1,2359 @@
+ QUESTION:
+
+Design and implement a console-based Baggage Tracking system to register baggage, track 
+
+status changes across airport nodes, and handle lost/damage claims using OOP in Java.
+
+Requirements:
+
+1. Create at least 4 classes:
+
+o Passenger – paxId, name, flightNo, contact, claims.
+
+o Baggage – bagTag, weight, owner, route, status.
+
+o Checkpoint – id, name (Check-in/Security/Loading), timestamp logs.
+
+o BaggageService – tag registration, movement updates, claim processing.
+
+2. Each class must include:
+
+o ≥4 instance/static variables.
+
+o A constructor to initialize values.
+
+o ≥5 methods (getters/setters, registerBag(), updateMovement(), locateBag(), 
+
+raiseClaim()).
+
+3. Demonstrate OOPS Concepts:
+
+o Inheritance → LossClaim/DamageClaim extends a base Claim (you may add a 
+
+Claim class).
+
+o Method Overloading → updateMovement() by checkpoint id or object+time.
+
+o Method Overriding → different claim settlement logic for loss vs damage.
+
+o Polymorphism → store claims as Claim and compute payouts via overrideso Encapsulation → protect bag status transitions and claim states.
+
+4. Write a Main class (BaggageAppMain) to test:
+
+o Register passengers/bags, update movements across checkpoints.
+
+o Locate bags, raise/settle claims, and print route histories and claim summaries.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+SOURCE CODE:
+
+// Passenger class
+
+import java.util.ArrayList;
+
+import java.util.List;
+
+
+
+public class Passenger {
+
+    private String paxId;
+
+    private String name;
+
+    private String flightNo;
+
+    private String contact;
+
+    private List<Claim> claims = new ArrayList<>();
+
+
+
+    public Passenger(String paxId, String name, String flightNo, String contact) {
+
+        this.paxId = paxId;
+
+        this.name = name;
+
+        this.flightNo = flightNo;
+
+        this.contact = contact;
+
+    }
+
+
+
+    // Getters
+
+    public String getPaxId() { return paxId; }
+
+    public String getName() { return name; }
+
+    public String getFlightNo() { return flightNo; }
+
+    public String getContact() { return contact; }
+
+    public List<Claim> getClaims() { return claims; }
+
+
+
+    // Add new Claim
+
+    public void addClaim(Claim claim) {
+
+        claims.add(claim);
+
+    }
+
+
+
+    public void printClaims() {
+
+        for (Claim c : claims) {
+
+            System.out.println(c);
+
+        }
+
+    }
+
+
+
+    @Override
+
+    public String toString() {
+
+        return "Passenger[paxId=" + paxId + ", name=" + name + ", flightNo=" + flightNo + "]";
+
+    }
+
+}
+
+//Claim class
+
+public abstract class Claim {
+
+    protected String claimId;
+
+    protected Baggage baggage;
+
+    protected Passenger passenger;
+
+    protected String status;
+
+
+
+    public Claim(String claimId, Baggage baggage, Passenger passenger) {
+
+        this.claimId = claimId;
+
+        this.baggage = baggage;
+
+        this.passenger = passenger;
+
+        this.status = "Pending";
+
+    }
+
+
+
+    public abstract double settle();
+
+
+
+    public void approve() {
+
+        this.status = "Approved";
+
+    }
+
+
+
+    public void reject() {
+
+        this.status = "Rejected";
+
+    }
+
+
+
+    @Override
+
+    public String toString() {
+
+        return "Claim[id=" + claimId + ", bag=" + baggage.getBagTag() +
+
+               ", pax=" + passenger.getName() + ", status=" + status + "]";
+
+    }
+
+}
+
+//LossClaim class
+
+public class LossClaim extends Claim {
+
+    private double fixedCompensation = 500.0;
+
+
+
+    public LossClaim(String claimId, Baggage baggage, Passenger passenger) {
+
+        super(claimId, baggage, passenger);
+
+    }
+
+
+
+    @Override
+
+    public double settle() {
+
+        approve();
+
+        return fixedCompensation;
+
+    }
+
+}
+
+//DamageClaim
+
+public class DamageClaim extends Claim {
+
+    private double damageSeverity; // 0-1 scale
+
+
+
+    public DamageClaim(String claimId, Baggage baggage, Passenger passenger, double severity) {
+
+        super(claimId, baggage, passenger);
+
+        this.damageSeverity = severity;
+
+    }
+
+
+
+    @Override
+
+    public double settle() {
+
+        approve();
+
+        return baggage.getWeight() * 10 * damageSeverity;
+
+    }
+
+}
+
+//CheckPoint
+
+import java.util.ArrayList;
+
+import java.util.List;
+
+
+
+public class Checkpoint {
+
+    private String id;
+
+    private String name;
+
+    private List<String> timestampLogs = new ArrayList<>();
+
+
+
+    public Checkpoint(String id, String name) {
+
+        this.id = id;
+
+        this.name = name;
+
+    }
+
+
+
+    public String getId() { return id; }
+
+    public String getName() { return name; }
+
+    public List<String> getLogs() { return timestampLogs; }
+
+
+
+    public void logMovement(String time) {
+
+        timestampLogs.add("Moved at " + name + " [" + time + "]");
+
+    }
+
+
+
+    @Override
+
+    public String toString() {
+
+        return "Checkpoint[" + name + "]";
+
+    }
+
+}
+
+//Baggage class
+
+import java.util.ArrayList;
+
+import java.util.List;
+
+
+
+public class Baggage {
+
+    private String bagTag;
+
+    private double weight;
+
+    private Passenger owner;
+
+    private List<Checkpoint> route = new ArrayList<>();
+
+    private String status;
+
+
+
+    public Baggage(String bagTag, double weight, Passenger owner) {
+
+        this.bagTag = bagTag;
+
+        this.weight = weight;
+
+        this.owner = owner;
+
+        this.status = "Checked-in";
+
+    }
+
+
+
+    public String getBagTag() { return bagTag; }
+
+    public double getWeight() { return weight; }
+
+    public Passenger getOwner() { return owner; }
+
+    public String getStatus() { return status; }
+
+
+
+    public void setStatus(String status) { this.status = status; }
+
+
+
+    public void addCheckpoint(Checkpoint cp, String time) {
+
+        route.add(cp);
+
+        cp.logMovement(time);
+
+        this.status = "Moved via " + cp.getName();
+
+    }
+
+
+
+    public void printRoute() {
+
+        System.out.println("Route for Bag[" + bagTag + "]: ");
+
+        for (Checkpoint cp : route) {
+
+            System.out.println(" - " + cp.getName() + ": " + cp.getLogs());
+
+        }
+
+    }
+
+
+
+    @Override
+
+    public String toString() {
+
+        return "Baggage[Tag=" + bagTag + ", Owner=" + owner.getName() + ", Status=" + status + "]";
+
+    }
+
+}
+
+//BaggageService class
+
+import java.util.*;
+
+
+
+public class BaggageService {
+
+    private Map<String, Baggage> bagRegistry = new HashMap<>();
+
+
+
+    public void registerBag(Baggage bag) {
+
+        bagRegistry.put(bag.getBagTag(), bag);
+
+        System.out.println("Bag registered: " + bag);
+
+    }
+
+
+
+    public Baggage locateBag(String tag) {
+
+        return bagRegistry.get(tag);
+
+    }
+
+
+
+    public void updateMovement(String bagTag, String checkpointId, String time, List<Checkpoint> allCheckpoints) {
+
+        Baggage bag = bagRegistry.get(bagTag);
+
+        if (bag == null) {
+
+            System.out.println("No bag found with tag " + bagTag);
+
+            return;
+
+        }
+
+        for (Checkpoint cp : allCheckpoints) {
+
+            if (cp.getId().equals(checkpointId)) {
+
+                bag.addCheckpoint(cp, time);
+
+                System.out.println("Movement updated: " + bag);
+
+            }
+
+        }
+
+    }
+
+
+
+    public void updateMovement(String bagTag, Checkpoint cp, String time) {
+
+        Baggage bag = bagRegistry.get(bagTag);
+
+        if (bag == null) {
+
+            System.out.println("No bag found with tag " + bagTag);
+
+            return;
+
+        }
+
+        bag.addCheckpoint(cp, time);
+
+        System.out.println("Movement updated: " + bag);
+
+    }
+
+
+
+    public Claim raiseClaim(String type, Baggage bag, Passenger pax, double severityOpt) {
+
+        Claim claim;
+
+        if (type.equalsIgnoreCase("loss")) {
+
+            claim = new LossClaim(UUID.randomUUID().toString(), bag, pax);
+
+        } else {
+
+            claim = new DamageClaim(UUID.randomUUID().toString(), bag, pax, severityOpt);
+
+        }
+
+        pax.addClaim(claim);
+
+        System.out.println("Claim raised: " + claim);
+
+        return claim;
+
+    }
+
+}
+
+//BaggageAppMain class
+
+import java.util.*;
+
+
+
+public class BaggageAppMain {
+
+    public static void main(String[] args) {
+
+        Passenger p1 = new Passenger("PAX001", "Alice", "AI202", "alice@ex.com");
+
+        Passenger p2 = new Passenger("PAX002", "Bob", "AI303", "bob@ex.com");
+
+
+
+        BaggageService service = new BaggageService();
+
+
+
+        Baggage b1 = new Baggage("BG001", 23.0, p1);
+
+        Baggage b2 = new Baggage("BG002", 18.0, p2);
+
+
+
+        service.registerBag(b1);
+
+        service.registerBag(b2);
+
+
+
+        Checkpoint c1 = new Checkpoint("C01", "Check-in");
+
+        Checkpoint c2 = new Checkpoint("C02", "Security");
+
+        Checkpoint c3 = new Checkpoint("C03", "Loading");
+
+        List<Checkpoint> checkpoints = Arrays.asList(c1, c2, c3);
+
+
+
+        service.updateMovement("BG001", "C01", "10:00", checkpoints);
+
+        service.updateMovement("BG001", c2, "10:30");
+
+        service.updateMovement("BG002", c1, "10:15", checkpoints);
+
+
+
+        b1.printRoute();
+
+        b2.printRoute();
+
+
+
+        Claim cl1 = service.raiseClaim("loss", b1, p1, 0);
+
+        Claim cl2 = service.raiseClaim("damage", b2, p2, 0.7);
+
+
+
+        double payout1 = cl1.settle();
+
+        double payout2 = cl2.settle();
+
+
+
+        System.out.println("Settlement: " + payout1 + " for " + cl1);
+
+        System.out.println("Settlement: " + payout2 + " for " + cl2);
+
+
+
+        p1.printClaims();
+
+        p2.printClaims();
+
+    }
+
+}
+
+QUESTION:
+
+Design and implement a console-based Baggage Tracking system to register baggage, track 
+
+status changes across airport nodes, and handle lost/damage claims using OOP in Java.
+
+Requirements:
+
+1. Create at least 4 classes:
+
+o Passenger – paxId, name, flightNo, contact, claims.
+
+o Baggage – bagTag, weight, owner, route, status.
+
+o Checkpoint – id, name (Check-in/Security/Loading), timestamp logs.
+
+o BaggageService – tag registration, movement updates, claim processing.
+
+2. Each class must include:
+
+o ≥4 instance/static variables.
+
+o A constructor to initialize values.
+
+o ≥5 methods (getters/setters, registerBag(), updateMovement(), locateBag(), 
+
+raiseClaim()).
+
+3. Demonstrate OOPS Concepts:
+
+o Inheritance → LossClaim/DamageClaim extends a base Claim (you may add a 
+
+Claim class).
+
+o Method Overloading → updateMovement() by checkpoint id or object+time.
+
+o Method Overriding → different claim settlement logic for loss vs damage.
+
+o Polymorphism → store claims as Claim and compute payouts via overrideso Encapsulation → protect bag status transitions and claim states.
+
+4. Write a Main class (BaggageAppMain) to test:
+
+o Register passengers/bags, update movements across checkpoints.
+
+o Locate bags, raise/settle claims, and print route histories and claim summaries.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+SOURCE CODE:
+
+// Passenger class
+
+import java.util.ArrayList;
+
+import java.util.List;
+
+
+
+public class Passenger {
+
+    private String paxId;
+
+    private String name;
+
+    private String flightNo;
+
+    private String contact;
+
+    private List<Claim> claims = new ArrayList<>();
+
+
+
+    public Passenger(String paxId, String name, String flightNo, String contact) {
+
+        this.paxId = paxId;
+
+        this.name = name;
+
+        this.flightNo = flightNo;
+
+        this.contact = contact;
+
+    }
+
+
+
+    // Getters
+
+    public String getPaxId() { return paxId; }
+
+    public String getName() { return name; }
+
+    public String getFlightNo() { return flightNo; }
+
+    public String getContact() { return contact; }
+
+    public List<Claim> getClaims() { return claims; }
+
+
+
+    // Add new Claim
+
+    public void addClaim(Claim claim) {
+
+        claims.add(claim);
+
+    }
+
+
+
+    public void printClaims() {
+
+        for (Claim c : claims) {
+
+            System.out.println(c);
+
+        }
+
+    }
+
+
+
+    @Override
+
+    public String toString() {
+
+        return "Passenger[paxId=" + paxId + ", name=" + name + ", flightNo=" + flightNo + "]";
+
+    }
+
+}
+
+//Claim class
+
+public abstract class Claim {
+
+    protected String claimId;
+
+    protected Baggage baggage;
+
+    protected Passenger passenger;
+
+    protected String status;
+
+
+
+    public Claim(String claimId, Baggage baggage, Passenger passenger) {
+
+        this.claimId = claimId;
+
+        this.baggage = baggage;
+
+        this.passenger = passenger;
+
+        this.status = "Pending";
+
+    }
+
+
+
+    public abstract double settle();
+
+
+
+    public void approve() {
+
+        this.status = "Approved";
+
+    }
+
+
+
+    public void reject() {
+
+        this.status = "Rejected";
+
+    }
+
+
+
+    @Override
+
+    public String toString() {
+
+        return "Claim[id=" + claimId + ", bag=" + baggage.getBagTag() +
+
+               ", pax=" + passenger.getName() + ", status=" + status + "]";
+
+    }
+
+}
+
+//LossClaim class
+
+public class LossClaim extends Claim {
+
+    private double fixedCompensation = 500.0;
+
+
+
+    public LossClaim(String claimId, Baggage baggage, Passenger passenger) {
+
+        super(claimId, baggage, passenger);
+
+    }
+
+
+
+    @Override
+
+    public double settle() {
+
+        approve();
+
+        return fixedCompensation;
+
+    }
+
+}
+
+//DamageClaim
+
+public class DamageClaim extends Claim {
+
+    private double damageSeverity; // 0-1 scale
+
+
+
+    public DamageClaim(String claimId, Baggage baggage, Passenger passenger, double severity) {
+
+        super(claimId, baggage, passenger);
+
+        this.damageSeverity = severity;
+
+    }
+
+
+
+    @Override
+
+    public double settle() {
+
+        approve();
+
+        return baggage.getWeight() * 10 * damageSeverity;
+
+    }
+
+}
+
+//CheckPoint
+
+import java.util.ArrayList;
+
+import java.util.List;
+
+
+
+public class Checkpoint {
+
+    private String id;
+
+    private String name;
+
+    private List<String> timestampLogs = new ArrayList<>();
+
+
+
+    public Checkpoint(String id, String name) {
+
+        this.id = id;
+
+        this.name = name;
+
+    }
+
+
+
+    public String getId() { return id; }
+
+    public String getName() { return name; }
+
+    public List<String> getLogs() { return timestampLogs; }
+
+
+
+    public void logMovement(String time) {
+
+        timestampLogs.add("Moved at " + name + " [" + time + "]");
+
+    }
+
+
+
+    @Override
+
+    public String toString() {
+
+        return "Checkpoint[" + name + "]";
+
+    }
+
+}
+
+//Baggage class
+
+import java.util.ArrayList;
+
+import java.util.List;
+
+
+
+public class Baggage {
+
+    private String bagTag;
+
+    private double weight;
+
+    private Passenger owner;
+
+    private List<Checkpoint> route = new ArrayList<>();
+
+    private String status;
+
+
+
+    public Baggage(String bagTag, double weight, Passenger owner) {
+
+        this.bagTag = bagTag;
+
+        this.weight = weight;
+
+        this.owner = owner;
+
+        this.status = "Checked-in";
+
+    }
+
+
+
+    public String getBagTag() { return bagTag; }
+
+    public double getWeight() { return weight; }
+
+    public Passenger getOwner() { return owner; }
+
+    public String getStatus() { return status; }
+
+
+
+    public void setStatus(String status) { this.status = status; }
+
+
+
+    public void addCheckpoint(Checkpoint cp, String time) {
+
+        route.add(cp);
+
+        cp.logMovement(time);
+
+        this.status = "Moved via " + cp.getName();
+
+    }
+
+
+
+    public void printRoute() {
+
+        System.out.println("Route for Bag[" + bagTag + "]: ");
+
+        for (Checkpoint cp : route) {
+
+            System.out.println(" - " + cp.getName() + ": " + cp.getLogs());
+
+        }
+
+    }
+
+
+
+    @Override
+
+    public String toString() {
+
+        return "Baggage[Tag=" + bagTag + ", Owner=" + owner.getName() + ", Status=" + status + "]";
+
+    }
+
+}
+
+//BaggageService class
+
+import java.util.*;
+
+
+
+public class BaggageService {
+
+    private Map<String, Baggage> bagRegistry = new HashMap<>();
+
+
+
+    public void registerBag(Baggage bag) {
+
+        bagRegistry.put(bag.getBagTag(), bag);
+
+        System.out.println("Bag registered: " + bag);
+
+    }
+
+
+
+    public Baggage locateBag(String tag) {
+
+        return bagRegistry.get(tag);
+
+    }
+
+
+
+    public void updateMovement(String bagTag, String checkpointId, String time, List<Checkpoint> allCheckpoints) {
+
+        Baggage bag = bagRegistry.get(bagTag);
+
+        if (bag == null) {
+
+            System.out.println("No bag found with tag " + bagTag);
+
+            return;
+
+        }
+
+        for (Checkpoint cp : allCheckpoints) {
+
+            if (cp.getId().equals(checkpointId)) {
+
+                bag.addCheckpoint(cp, time);
+
+                System.out.println("Movement updated: " + bag);
+
+            }
+
+        }
+
+    }
+
+
+
+    public void updateMovement(String bagTag, Checkpoint cp, String time) {
+
+        Baggage bag = bagRegistry.get(bagTag);
+
+        if (bag == null) {
+
+            System.out.println("No bag found with tag " + bagTag);
+
+            return;
+
+        }
+
+        bag.addCheckpoint(cp, time);
+
+        System.out.println("Movement updated: " + bag);
+
+    }
+
+
+
+    public Claim raiseClaim(String type, Baggage bag, Passenger pax, double severityOpt) {
+
+        Claim claim;
+
+        if (type.equalsIgnoreCase("loss")) {
+
+            claim = new LossClaim(UUID.randomUUID().toString(), bag, pax);
+
+        } else {
+
+            claim = new DamageClaim(UUID.randomUUID().toString(), bag, pax, severityOpt);
+
+        }
+
+        pax.addClaim(claim);
+
+        System.out.println("Claim raised: " + claim);
+
+        return claim;
+
+    }
+
+}
+
+//BaggageAppMain class
+
+import java.util.*;
+
+
+
+public class BaggageAppMain {
+
+    public static void main(String[] args) {
+
+        Passenger p1 = new Passenger("PAX001", "Alice", "AI202", "alice@ex.com");
+
+        Passenger p2 = new Passenger("PAX002", "Bob", "AI303", "bob@ex.com");
+
+
+
+        BaggageService service = new BaggageService();
+
+
+
+        Baggage b1 = new Baggage("BG001", 23.0, p1);
+
+        Baggage b2 = new Baggage("BG002", 18.0, p2);
+
+
+
+        service.registerBag(b1);
+
+        service.registerBag(b2);
+
+
+
+        Checkpoint c1 = new Checkpoint("C01", "Check-in");
+
+        Checkpoint c2 = new Checkpoint("C02", "Security");
+
+        Checkpoint c3 = new Checkpoint("C03", "Loading");
+
+        List<Checkpoint> checkpoints = Arrays.asList(c1, c2, c3);
+
+
+
+        service.updateMovement("BG001", "C01", "10:00", checkpoints);
+
+        service.updateMovement("BG001", c2, "10:30");
+
+        service.updateMovement("BG002", c1, "10:15", checkpoints);
+
+
+
+        b1.printRoute();
+
+        b2.printRoute();
+
+
+
+        Claim cl1 = service.raiseClaim("loss", b1, p1, 0);
+
+        Claim cl2 = service.raiseClaim("damage", b2, p2, 0.7);
+
+
+
+        double payout1 = cl1.settle();
+
+        double payout2 = cl2.settle();
+
+
+
+        System.out.println("Settlement: " + payout1 + " for " + cl1);
+
+        System.out.println("Settlement: " + payout2 + " for " + cl2);
+
+
+
+        p1.printClaims();
+
+        p2.printClaims();
+
+    }
+
+}
+
+QUESTION:
+
+Design and implement a console-based Baggage Tracking system to register baggage, track 
+
+status changes across airport nodes, and handle lost/damage claims using OOP in Java.
+
+Requirements:
+
+1. Create at least 4 classes:
+
+o Passenger – paxId, name, flightNo, contact, claims.
+
+o Baggage – bagTag, weight, owner, route, status.
+
+o Checkpoint – id, name (Check-in/Security/Loading), timestamp logs.
+
+o BaggageService – tag registration, movement updates, claim processing.
+
+2. Each class must include:
+
+o ≥4 instance/static variables.
+
+o A constructor to initialize values.
+
+o ≥5 methods (getters/setters, registerBag(), updateMovement(), locateBag(), 
+
+raiseClaim()).
+
+3. Demonstrate OOPS Concepts:
+
+o Inheritance → LossClaim/DamageClaim extends a base Claim (you may add a 
+
+Claim class).
+
+o Method Overloading → updateMovement() by checkpoint id or object+time.
+
+o Method Overriding → different claim settlement logic for loss vs damage.
+
+o Polymorphism → store claims as Claim and compute payouts via overrideso Encapsulation → protect bag status transitions and claim states.
+
+4. Write a Main class (BaggageAppMain) to test:
+
+o Register passengers/bags, update movements across checkpoints.
+
+o Locate bags, raise/settle claims, and print route histories and claim summaries.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+SOURCE CODE:
+
+// Passenger class
+
+import java.util.ArrayList;
+
+import java.util.List;
+
+
+
+public class Passenger {
+
+    private String paxId;
+
+    private String name;
+
+    private String flightNo;
+
+    private String contact;
+
+    private List<Claim> claims = new ArrayList<>();
+
+
+
+    public Passenger(String paxId, String name, String flightNo, String contact) {
+
+        this.paxId = paxId;
+
+        this.name = name;
+
+        this.flightNo = flightNo;
+
+        this.contact = contact;
+
+    }
+
+
+
+    // Getters
+
+    public String getPaxId() { return paxId; }
+
+    public String getName() { return name; }
+
+    public String getFlightNo() { return flightNo; }
+
+    public String getContact() { return contact; }
+
+    public List<Claim> getClaims() { return claims; }
+
+
+
+    // Add new Claim
+
+    public void addClaim(Claim claim) {
+
+        claims.add(claim);
+
+    }
+
+
+
+    public void printClaims() {
+
+        for (Claim c : claims) {
+
+            System.out.println(c);
+
+        }
+
+    }
+
+
+
+    @Override
+
+    public String toString() {
+
+        return "Passenger[paxId=" + paxId + ", name=" + name + ", flightNo=" + flightNo + "]";
+
+    }
+
+}
+
+//Claim class
+
+public abstract class Claim {
+
+    protected String claimId;
+
+    protected Baggage baggage;
+
+    protected Passenger passenger;
+
+    protected String status;
+
+
+
+    public Claim(String claimId, Baggage baggage, Passenger passenger) {
+
+        this.claimId = claimId;
+
+        this.baggage = baggage;
+
+        this.passenger = passenger;
+
+        this.status = "Pending";
+
+    }
+
+
+
+    public abstract double settle();
+
+
+
+    public void approve() {
+
+        this.status = "Approved";
+
+    }
+
+
+
+    public void reject() {
+
+        this.status = "Rejected";
+
+    }
+
+
+
+    @Override
+
+    public String toString() {
+
+        return "Claim[id=" + claimId + ", bag=" + baggage.getBagTag() +
+
+               ", pax=" + passenger.getName() + ", status=" + status + "]";
+
+    }
+
+}
+
+//LossClaim class
+
+public class LossClaim extends Claim {
+
+    private double fixedCompensation = 500.0;
+
+
+
+    public LossClaim(String claimId, Baggage baggage, Passenger passenger) {
+
+        super(claimId, baggage, passenger);
+
+    }
+
+
+
+    @Override
+
+    public double settle() {
+
+        approve();
+
+        return fixedCompensation;
+
+    }
+
+}
+
+//DamageClaim
+
+public class DamageClaim extends Claim {
+
+    private double damageSeverity; // 0-1 scale
+
+
+
+    public DamageClaim(String claimId, Baggage baggage, Passenger passenger, double severity) {
+
+        super(claimId, baggage, passenger);
+
+        this.damageSeverity = severity;
+
+    }
+
+
+
+    @Override
+
+    public double settle() {
+
+        approve();
+
+        return baggage.getWeight() * 10 * damageSeverity;
+
+    }
+
+}
+
+//CheckPoint
+
+import java.util.ArrayList;
+
+import java.util.List;
+
+
+
+public class Checkpoint {
+
+    private String id;
+
+    private String name;
+
+    private List<String> timestampLogs = new ArrayList<>();
+
+
+
+    public Checkpoint(String id, String name) {
+
+        this.id = id;
+
+        this.name = name;
+
+    }
+
+
+
+    public String getId() { return id; }
+
+    public String getName() { return name; }
+
+    public List<String> getLogs() { return timestampLogs; }
+
+
+
+    public void logMovement(String time) {
+
+        timestampLogs.add("Moved at " + name + " [" + time + "]");
+
+    }
+
+
+
+    @Override
+
+    public String toString() {
+
+        return "Checkpoint[" + name + "]";
+
+    }
+
+}
+
+//Baggage class
+
+import java.util.ArrayList;
+
+import java.util.List;
+
+
+
+public class Baggage {
+
+    private String bagTag;
+
+    private double weight;
+
+    private Passenger owner;
+
+    private List<Checkpoint> route = new ArrayList<>();
+
+    private String status;
+
+
+
+    public Baggage(String bagTag, double weight, Passenger owner) {
+
+        this.bagTag = bagTag;
+
+        this.weight = weight;
+
+        this.owner = owner;
+
+        this.status = "Checked-in";
+
+    }
+
+
+
+    public String getBagTag() { return bagTag; }
+
+    public double getWeight() { return weight; }
+
+    public Passenger getOwner() { return owner; }
+
+    public String getStatus() { return status; }
+
+
+
+    public void setStatus(String status) { this.status = status; }
+
+
+
+    public void addCheckpoint(Checkpoint cp, String time) {
+
+        route.add(cp);
+
+        cp.logMovement(time);
+
+        this.status = "Moved via " + cp.getName();
+
+    }
+
+
+
+    public void printRoute() {
+
+        System.out.println("Route for Bag[" + bagTag + "]: ");
+
+        for (Checkpoint cp : route) {
+
+            System.out.println(" - " + cp.getName() + ": " + cp.getLogs());
+
+        }
+
+    }
+
+
+
+    @Override
+
+    public String toString() {
+
+        return "Baggage[Tag=" + bagTag + ", Owner=" + owner.getName() + ", Status=" + status + "]";
+
+    }
+
+}
+
+//BaggageService class
+
+import java.util.*;
+
+
+
+public class BaggageService {
+
+    private Map<String, Baggage> bagRegistry = new HashMap<>();
+
+
+
+    public void registerBag(Baggage bag) {
+
+        bagRegistry.put(bag.getBagTag(), bag);
+
+        System.out.println("Bag registered: " + bag);
+
+    }
+
+
+
+    public Baggage locateBag(String tag) {
+
+        return bagRegistry.get(tag);
+
+    }
+
+
+
+    public void updateMovement(String bagTag, String checkpointId, String time, List<Checkpoint> allCheckpoints) {
+
+        Baggage bag = bagRegistry.get(bagTag);
+
+        if (bag == null) {
+
+            System.out.println("No bag found with tag " + bagTag);
+
+            return;
+
+        }
+
+        for (Checkpoint cp : allCheckpoints) {
+
+            if (cp.getId().equals(checkpointId)) {
+
+                bag.addCheckpoint(cp, time);
+
+                System.out.println("Movement updated: " + bag);
+
+            }
+
+        }
+
+    }
+
+
+
+    public void updateMovement(String bagTag, Checkpoint cp, String time) {
+
+        Baggage bag = bagRegistry.get(bagTag);
+
+        if (bag == null) {
+
+            System.out.println("No bag found with tag " + bagTag);
+
+            return;
+
+        }
+
+        bag.addCheckpoint(cp, time);
+
+        System.out.println("Movement updated: " + bag);
+
+    }
+
+
+
+    public Claim raiseClaim(String type, Baggage bag, Passenger pax, double severityOpt) {
+
+        Claim claim;
+
+        if (type.equalsIgnoreCase("loss")) {
+
+            claim = new LossClaim(UUID.randomUUID().toString(), bag, pax);
+
+        } else {
+
+            claim = new DamageClaim(UUID.randomUUID().toString(), bag, pax, severityOpt);
+
+        }
+
+        pax.addClaim(claim);
+
+        System.out.println("Claim raised: " + claim);
+
+        return claim;
+
+    }
+
+}
+
+//BaggageAppMain class
+
+import java.util.*;
+
+
+
+public class BaggageAppMain {
+
+    public static void main(String[] args) {
+
+        Passenger p1 = new Passenger("PAX001", "Alice", "AI202", "alice@ex.com");
+
+        Passenger p2 = new Passenger("PAX002", "Bob", "AI303", "bob@ex.com");
+
+
+
+        BaggageService service = new BaggageService();
+
+
+
+        Baggage b1 = new Baggage("BG001", 23.0, p1);
+
+        Baggage b2 = new Baggage("BG002", 18.0, p2);
+
+
+
+        service.registerBag(b1);
+
+        service.registerBag(b2);
+
+
+
+        Checkpoint c1 = new Checkpoint("C01", "Check-in");
+
+        Checkpoint c2 = new Checkpoint("C02", "Security");
+
+        Checkpoint c3 = new Checkpoint("C03", "Loading");
+
+        List<Checkpoint> checkpoints = Arrays.asList(c1, c2, c3);
+
+
+
+        service.updateMovement("BG001", "C01", "10:00", checkpoints);
+
+        service.updateMovement("BG001", c2, "10:30");
+
+        service.updateMovement("BG002", c1, "10:15", checkpoints);
+
+
+
+        b1.printRoute();
+
+        b2.printRoute();
+
+
+
+        Claim cl1 = service.raiseClaim("loss", b1, p1, 0);
+
+        Claim cl2 = service.raiseClaim("damage", b2, p2, 0.7);
+
+
+
+        double payout1 = cl1.settle();
+
+        double payout2 = cl2.settle();
+
+
+
+        System.out.println("Settlement: " + payout1 + " for " + cl1);
+
+        System.out.println("Settlement: " + payout2 + " for " + cl2);
+
+
+
+        p1.printClaims();
+
+        p2.printClaims();
+
+    }
+
+}
+
+QUESTION:
+
+Design and implement a console-based Baggage Tracking system to register baggage, track 
+
+status changes across airport nodes, and handle lost/damage claims using OOP in Java.
+
+Requirements:
+
+1. Create at least 4 classes:
+
+o Passenger – paxId, name, flightNo, contact, claims.
+
+o Baggage – bagTag, weight, owner, route, status.
+
+o Checkpoint – id, name (Check-in/Security/Loading), timestamp logs.
+
+o BaggageService – tag registration, movement updates, claim processing.
+
+2. Each class must include:
+
+o ≥4 instance/static variables.
+
+o A constructor to initialize values.
+
+o ≥5 methods (getters/setters, registerBag(), updateMovement(), locateBag(), 
+
+raiseClaim()).
+
+3. Demonstrate OOPS Concepts:
+
+o Inheritance → LossClaim/DamageClaim extends a base Claim (you may add a 
+
+Claim class).
+
+o Method Overloading → updateMovement() by checkpoint id or object+time.
+
+o Method Overriding → different claim settlement logic for loss vs damage.
+
+o Polymorphism → store claims as Claim and compute payouts via overrideso Encapsulation → protect bag status transitions and claim states.
+
+4. Write a Main class (BaggageAppMain) to test:
+
+o Register passengers/bags, update movements across checkpoints.
+
+o Locate bags, raise/settle claims, and print route histories and claim summaries.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+SOURCE CODE:
+
+// Passenger class
+
+import java.util.ArrayList;
+
+import java.util.List;
+
+
+
+public class Passenger {
+
+    private String paxId;
+
+    private String name;
+
+    private String flightNo;
+
+    private String contact;
+
+    private List<Claim> claims = new ArrayList<>();
+
+
+
+    public Passenger(String paxId, String name, String flightNo, String contact) {
+
+        this.paxId = paxId;
+
+        this.name = name;
+
+        this.flightNo = flightNo;
+
+        this.contact = contact;
+
+    }
+
+
+
+    // Getters
+
+    public String getPaxId() { return paxId; }
+
+    public String getName() { return name; }
+
+    public String getFlightNo() { return flightNo; }
+
+    public String getContact() { return contact; }
+
+    public List<Claim> getClaims() { return claims; }
+
+
+
+    // Add new Claim
+
+    public void addClaim(Claim claim) {
+
+        claims.add(claim);
+
+    }
+
+
+
+    public void printClaims() {
+
+        for (Claim c : claims) {
+
+            System.out.println(c);
+
+        }
+
+    }
+
+
+
+    @Override
+
+    public String toString() {
+
+        return "Passenger[paxId=" + paxId + ", name=" + name + ", flightNo=" + flightNo + "]";
+
+    }
+
+}
+
+//Claim class
+
+public abstract class Claim {
+
+    protected String claimId;
+
+    protected Baggage baggage;
+
+    protected Passenger passenger;
+
+    protected String status;
+
+
+
+    public Claim(String claimId, Baggage baggage, Passenger passenger) {
+
+        this.claimId = claimId;
+
+        this.baggage = baggage;
+
+        this.passenger = passenger;
+
+        this.status = "Pending";
+
+    }
+
+
+
+    public abstract double settle();
+
+
+
+    public void approve() {
+
+        this.status = "Approved";
+
+    }
+
+
+
+    public void reject() {
+
+        this.status = "Rejected";
+
+    }
+
+
+
+    @Override
+
+    public String toString() {
+
+        return "Claim[id=" + claimId + ", bag=" + baggage.getBagTag() +
+
+               ", pax=" + passenger.getName() + ", status=" + status + "]";
+
+    }
+
+}
+
+//LossClaim class
+
+public class LossClaim extends Claim {
+
+    private double fixedCompensation = 500.0;
+
+
+
+    public LossClaim(String claimId, Baggage baggage, Passenger passenger) {
+
+        super(claimId, baggage, passenger);
+
+    }
+
+
+
+    @Override
+
+    public double settle() {
+
+        approve();
+
+        return fixedCompensation;
+
+    }
+
+}
+
+//DamageClaim
+
+public class DamageClaim extends Claim {
+
+    private double damageSeverity; // 0-1 scale
+
+
+
+    public DamageClaim(String claimId, Baggage baggage, Passenger passenger, double severity) {
+
+        super(claimId, baggage, passenger);
+
+        this.damageSeverity = severity;
+
+    }
+
+
+
+    @Override
+
+    public double settle() {
+
+        approve();
+
+        return baggage.getWeight() * 10 * damageSeverity;
+
+    }
+
+}
+
+//CheckPoint
+
+import java.util.ArrayList;
+
+import java.util.List;
+
+
+
+public class Checkpoint {
+
+    private String id;
+
+    private String name;
+
+    private List<String> timestampLogs = new ArrayList<>();
+
+
+
+    public Checkpoint(String id, String name) {
+
+        this.id = id;
+
+        this.name = name;
+
+    }
+
+
+
+    public String getId() { return id; }
+
+    public String getName() { return name; }
+
+    public List<String> getLogs() { return timestampLogs; }
+
+
+
+    public void logMovement(String time) {
+
+        timestampLogs.add("Moved at " + name + " [" + time + "]");
+
+    }
+
+
+
+    @Override
+
+    public String toString() {
+
+        return "Checkpoint[" + name + "]";
+
+    }
+
+}
+
+//Baggage class
+
+import java.util.ArrayList;
+
+import java.util.List;
+
+
+
+public class Baggage {
+
+    private String bagTag;
+
+    private double weight;
+
+    private Passenger owner;
+
+    private List<Checkpoint> route = new ArrayList<>();
+
+    private String status;
+
+
+
+    public Baggage(String bagTag, double weight, Passenger owner) {
+
+        this.bagTag = bagTag;
+
+        this.weight = weight;
+
+        this.owner = owner;
+
+        this.status = "Checked-in";
+
+    }
+
+
+
+    public String getBagTag() { return bagTag; }
+
+    public double getWeight() { return weight; }
+
+    public Passenger getOwner() { return owner; }
+
+    public String getStatus() { return status; }
+
+
+
+    public void setStatus(String status) { this.status = status; }
+
+
+
+    public void addCheckpoint(Checkpoint cp, String time) {
+
+        route.add(cp);
+
+        cp.logMovement(time);
+
+        this.status = "Moved via " + cp.getName();
+
+    }
+
+
+
+    public void printRoute() {
+
+        System.out.println("Route for Bag[" + bagTag + "]: ");
+
+        for (Checkpoint cp : route) {
+
+            System.out.println(" - " + cp.getName() + ": " + cp.getLogs());
+
+        }
+
+    }
+
+
+
+    @Override
+
+    public String toString() {
+
+        return "Baggage[Tag=" + bagTag + ", Owner=" + owner.getName() + ", Status=" + status + "]";
+
+    }
+
+}
+
+//BaggageService class
+
+import java.util.*;
+
+
+
+public class BaggageService {
+
+    private Map<String, Baggage> bagRegistry = new HashMap<>();
+
+
+
+    public void registerBag(Baggage bag) {
+
+        bagRegistry.put(bag.getBagTag(), bag);
+
+        System.out.println("Bag registered: " + bag);
+
+    }
+
+
+
+    public Baggage locateBag(String tag) {
+
+        return bagRegistry.get(tag);
+
+    }
+
+
+
+    public void updateMovement(String bagTag, String checkpointId, String time, List<Checkpoint> allCheckpoints) {
+
+        Baggage bag = bagRegistry.get(bagTag);
+
+        if (bag == null) {
+
+            System.out.println("No bag found with tag " + bagTag);
+
+            return;
+
+        }
+
+        for (Checkpoint cp : allCheckpoints) {
+
+            if (cp.getId().equals(checkpointId)) {
+
+                bag.addCheckpoint(cp, time);
+
+                System.out.println("Movement updated: " + bag);
+
+            }
+
+        }
+
+    }
+
+
+
+    public void updateMovement(String bagTag, Checkpoint cp, String time) {
+
+        Baggage bag = bagRegistry.get(bagTag);
+
+        if (bag == null) {
+
+            System.out.println("No bag found with tag " + bagTag);
+
+            return;
+
+        }
+
+        bag.addCheckpoint(cp, time);
+
+        System.out.println("Movement updated: " + bag);
+
+    }
+
+
+
+    public Claim raiseClaim(String type, Baggage bag, Passenger pax, double severityOpt) {
+
+        Claim claim;
+
+        if (type.equalsIgnoreCase("loss")) {
+
+            claim = new LossClaim(UUID.randomUUID().toString(), bag, pax);
+
+        } else {
+
+            claim = new DamageClaim(UUID.randomUUID().toString(), bag, pax, severityOpt);
+
+        }
+
+        pax.addClaim(claim);
+
+        System.out.println("Claim raised: " + claim);
+
+        return claim;
+
+    }
+
+}
+
+//BaggageAppMain class
+
+import java.util.*;
+
+
+
+public class BaggageAppMain {
+
+    public static void main(String[] args) {
+
+        Passenger p1 = new Passenger("PAX001", "Alice", "AI202", "alice@ex.com");
+
+        Passenger p2 = new Passenger("PAX002", "Bob", "AI303", "bob@ex.com");
+
+
+
+        BaggageService service = new BaggageService();
+
+
+
+        Baggage b1 = new Baggage("BG001", 23.0, p1);
+
+        Baggage b2 = new Baggage("BG002", 18.0, p2);
+
+
+
+        service.registerBag(b1);
+
+        service.registerBag(b2);
+
+
+
+        Checkpoint c1 = new Checkpoint("C01", "Check-in");
+
+        Checkpoint c2 = new Checkpoint("C02", "Security");
+
+        Checkpoint c3 = new Checkpoint("C03", "Loading");
+
+        List<Checkpoint> checkpoints = Arrays.asList(c1, c2, c3);
+
+
+
+        service.updateMovement("BG001", "C01", "10:00", checkpoints);
+
+        service.updateMovement("BG001", c2, "10:30");
+
+        service.updateMovement("BG002", c1, "10:15", checkpoints);
+
+
+
+        b1.printRoute();
+
+        b2.printRoute();
+
+
+
+        Claim cl1 = service.raiseClaim("loss", b1, p1, 0);
+
+        Claim cl2 = service.raiseClaim("damage", b2, p2, 0.7);
+
+
+
+        double payout1 = cl1.settle();
+
+        double payout2 = cl2.settle();
+
+
+
+        System.out.println("Settlement: " + payout1 + " for " + cl1);
+
+        System.out.println("Settlement: " + payout2 + " for " + cl2);
+
+
+
+        p1.printClaims();
+
+        p2.printClaims();
+
+    }
+
+}
+
+OUTPUT:
+Bag registered: Baggage[Tag=BG001, Owner=Alice, Status=Checked-in]
+Bag registered: Baggage[Tag=BG002, Owner=Bob, Status=Checked-in]
+Movement updated: Baggage[Tag=BG001, Owner=Alice, Status=Moved via Check-in]
+Movement updated: Baggage[Tag=BG001, Owner=Alice, Status=Moved via Security]
+Route for Bag[BG001]: 
+ - Check-in: [Moved at Check-in [10:00]]
+ - Security: [Moved at Security [10:30]]
+Route for Bag[BG002]: 
+Claim raised: Claim[id=283aec7b-c1b5-454b-8bcd-a29f4f94447b, bag=BG001, pax=Alice, status=Pending]
+Claim raised: Claim[id=0c873e74-1857-447f-bb1f-ac2eebc90590, bag=BG002, pax=Bob, status=Pending]
+Settlement: 500.0 for Claim[id=283aec7b-c1b5-454b-8bcd-a29f4f94447b, bag=BG001, pax=Alice, status=Approved]
+Settlement: 125.99999999999999 for Claim[id=0c873e74-1857-447f-bb1f-ac2eebc90590, bag=BG002, pax=Bob, status=Approved]
+Claim[id=283aec7b-c1b5-454b-8bcd-a29f4f94447b, bag=BG001, pax=Alice, status=Approved]
+Claim[id=0c873e74-1857-447f-bb1f-ac2eebc90590, bag=BG002, pax=Bob, status=Approved]
